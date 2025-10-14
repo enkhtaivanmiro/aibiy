@@ -67,6 +67,7 @@ export function VariantForm({
   ]);
   const [loading, setLoading] = useState(false);
   const authFetch = useAuthFetch();
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   useEffect(() => {
     if (variant) {
@@ -78,7 +79,7 @@ export function VariantForm({
       const fetchPairs = async () => {
         try {
           const res = await authFetch(
-            `http://localhost:3000/variant-attribute/${variant.id}`
+            `${baseUrl}/variant-attribute/${variant.id}`
           );
           if (res.ok) {
             const data = await res.json();
@@ -110,8 +111,8 @@ export function VariantForm({
     const fetchData = async () => {
       try {
         const [attrRes, valueRes] = await Promise.all([
-          authFetch("http://localhost:3000/attribute"),
-          authFetch("http://localhost:3000/attribute_value"),
+          authFetch(`${baseUrl}/attribute`),
+          authFetch(`${baseUrl}/attribute_value`),
         ]);
         setAttributes(await attrRes.json());
         setValues(await valueRes.json());
@@ -163,9 +164,7 @@ export function VariantForm({
       };
 
       const variantRes = await authFetch(
-        variant
-          ? `http://localhost:3000/variant/${variant.id}`
-          : "http://localhost:3000/variant",
+        variant ? `${baseUrl}/variant/${variant.id}` : `${baseUrl}/variant`,
         {
           method: variant ? "PUT" : "POST",
           body: JSON.stringify(variantBody),
@@ -186,13 +185,10 @@ export function VariantForm({
         }));
 
       if (mappings.length > 0) {
-        const attrRes = await authFetch(
-          "http://localhost:3000/variant-attribute",
-          {
-            method: "POST",
-            body: JSON.stringify({ variantId, mappings }),
-          }
-        );
+        const attrRes = await authFetch(`${baseUrl}/variant-attribute`, {
+          method: "POST",
+          body: JSON.stringify({ variantId, mappings }),
+        });
         if (!attrRes.ok) throw new Error("Failed to save variant attributes");
       }
 

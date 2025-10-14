@@ -156,11 +156,11 @@ export function InventoryTracking() {
   });
 
   const authFetch = useAuthFetch();
-
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const response = await authFetch(`http://localhost:3000/product`);
+      const response = await authFetch(`${baseUrl}/product`);
       if (!response.ok) throw new Error("Failed to fetch products");
       const data = await response.json();
     } catch (error) {

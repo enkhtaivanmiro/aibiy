@@ -81,6 +81,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
 
   const initializedRef = useRef(false);
   const isVariantGenerationBlocked = useRef(false);
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   const reset = useCallback(() => {
     setName("");
@@ -112,7 +113,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
       const productId = editingProduct.id;
 
       const variantsRes = await authFetch(
-        `http://localhost:3000/variant/product/${productId}`
+        `${baseUrl}/variant/product/${productId}`
       );
       if (!variantsRes.ok) throw new Error("Failed to fetch product variants");
 
@@ -134,7 +135,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         await Promise.all(
           variantsData.map(async (v) => {
             const vAttrRes = await authFetch(
-              `http://localhost:3000/variant/${v.id}/attributes`
+              `${baseUrl}/variant/${v.id}/attributes`
             );
             if (!vAttrRes.ok) return;
 
@@ -173,7 +174,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         mappedVariants = await Promise.all(
           variantsData.map(async (v) => {
             const vAttrRes = await authFetch(
-              `http://localhost:3000/variant/${v.id}/attributes`
+              `${baseUrl}/variant/${v.id}/attributes`
             );
             if (!vAttrRes.ok) {
               console.error(`Failed to fetch attributes for variant ${v.id}`);
@@ -257,9 +258,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
 
   const fetchAttributeSuggestions = async (query: string) => {
     if (!query.trim()) return setAttributeSuggestions([]);
-    const res = await authFetch(
-      `http://localhost:3000/attribute?search=${query}`
-    );
+    const res = await authFetch(`${baseUrl}/attribute?search=${query}`);
     const data = await res.json();
     setAttributeSuggestions(data);
   };
@@ -273,7 +272,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     updated[attrIndex].name = attr.name;
 
     const res = await authFetch(
-      `http://localhost:3000/attribute_value?attribute_id=${attr.id}`
+      `${baseUrl}/attribute_value?attribute_id=${attr.id}`
     );
     const values = await res.json();
     updated[attrIndex].values = values.length > 0 ? values : [{ name: "" }];
@@ -355,7 +354,6 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   const handleSubmit = async () => {
     if (!name.trim()) return alert("Product name is required.");
     setLoading(true);
-    const baseUrl = "http://localhost:3000";
 
     try {
       const productRes = await authFetch(
@@ -394,7 +392,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         if (!attr.name.trim()) continue;
 
         if (!attr.id) {
-          const res = await authFetch("http://localhost:3000/attribute", {
+          const res = await authFetch(`${baseUrl}/attribute`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: attr.name }),
@@ -417,14 +415,11 @@ export const ProductForm: React.FC<ProductFormProps> = ({
           if (val.name.trim() === "") continue;
 
           if (!val.id) {
-            const res = await authFetch(
-              "http://localhost:3000/attribute_value",
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ attribute_id: attr.id, name: val.name }),
-              }
-            );
+            const res = await authFetch(`${baseUrl}/attribute_value`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ attribute_id: attr.id, name: val.name }),
+            });
             const data = await res.json();
             if (Array.isArray(data) && data.length > 0) {
               val.id = data[0].id;
@@ -451,7 +446,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
           }
         );
 
-        await authFetch("http://localhost:3000/variant/createWithAttributes", {
+        await authFetch(`${baseUrl}/variant/createWithAttributes`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

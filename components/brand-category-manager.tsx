@@ -47,11 +47,12 @@ export function BrandCategoryManager({
   );
   const [newBrand, setNewBrand] = useState({ name: "", description: "" });
   const [newCategory, setNewCategory] = useState({ name: "", description: "" });
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   const handleAddBrand = async () => {
     if (!newBrand.name) return;
     try {
-      const res = await fetch("http://localhost:3000/brand", {
+      const res = await fetch(`${baseUrl}/brand`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newBrand),
@@ -69,7 +70,7 @@ export function BrandCategoryManager({
   const handleAddCategory = async () => {
     if (!newCategory.name) return;
     try {
-      const res = await fetch("http://localhost:3000/category", {
+      const res = await fetch(`${baseUrl}/category`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newCategory),

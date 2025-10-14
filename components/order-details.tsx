@@ -48,11 +48,12 @@ const getStatusBadge = (status: string) => {
 export function OrderDetails({ orderId, onClose }: OrderDetailsProps) {
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   useEffect(() => {
     async function fetchOrder() {
       try {
-        const res = await fetch(`http://localhost:3000/orders/${orderId}/full`);
+        const res = await fetch(`${baseUrl}/orders/${orderId}/full`);
         if (!res.ok) {
           if (res.status === 404) {
             setOrder(null);

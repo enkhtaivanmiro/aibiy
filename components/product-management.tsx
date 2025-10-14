@@ -100,6 +100,7 @@ export function ProductManagement() {
   useEffect(() => {
     fetchAllData();
   }, []);
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   const fetchAllData = async () => {
     setLoading(true);
@@ -113,7 +114,7 @@ export function ProductManagement() {
   const fetchProductImages = async (productId: string) => {
     try {
       const response = await authFetch(
-        `http://localhost:3000/images/product/${productId}`
+        `${baseUrl}/images/product/${productId}`
       );
       if (!response.ok) throw new Error("Failed to fetch images");
       const data = await response.json();
@@ -129,7 +130,7 @@ export function ProductManagement() {
 
   const fetchBrands = async () => {
     try {
-      const response = await authFetch("http://localhost:3000/brand");
+      const response = await authFetch(`${baseUrl}/brand`);
       if (!response.ok) throw new Error("Failed to fetch brands");
       const data: Brand[] = await response.json();
       setBrands(data);
@@ -141,7 +142,7 @@ export function ProductManagement() {
 
   const fetchCategories = async () => {
     try {
-      const response = await authFetch("http://localhost:3000/category");
+      const response = await authFetch(`${baseUrl}/category`);
       if (!response.ok) throw new Error("Failed to fetch categories");
       const data: Category[] = await response.json();
       setCategories(data);
@@ -153,7 +154,7 @@ export function ProductManagement() {
 
   const fetchProducts = async () => {
     try {
-      const response = await authFetch("http://localhost:3000/product");
+      const response = await authFetch(`${baseUrl}/product`);
       if (!response.ok) throw new Error("Failed to fetch products");
       const data: Product[] = await response.json();
       setProducts(data);
@@ -169,10 +170,9 @@ export function ProductManagement() {
   const deleteProduct = async (productId: string) => {
     if (!confirm("Are you sure you want to delete this product?")) return;
     try {
-      const response = await authFetch(
-        `http://localhost:3000/product/${productId}`,
-        { method: "DELETE" }
-      );
+      const response = await authFetch(`${baseUrl}/product/${productId}`, {
+        method: "DELETE",
+      });
       if (!response.ok) throw new Error("Failed to delete product");
       setProducts(products.filter((p) => p.id !== productId));
       alert("Product deleted successfully!");

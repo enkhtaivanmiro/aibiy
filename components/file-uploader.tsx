@@ -10,9 +10,10 @@ export function FileUploader() {
   const [selectedProduct, setSelectedProduct] = useState<string>("");
   const [variants, setVariants] = useState<any[]>([]);
   const [selectedVariant, setSelectedVariant] = useState<string>("");
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   useEffect(() => {
-    fetch("http://localhost:3000/product")
+    fetch(`${baseUrl}/product`)
       .then((res) => res.json())
       .then(setProducts)
       .catch(console.error);
@@ -20,7 +21,7 @@ export function FileUploader() {
 
   useEffect(() => {
     if (!selectedProduct) return;
-    fetch(`http://localhost:3000/variant/product/${selectedProduct}`)
+    fetch(`${baseUrl}/variant/product/${selectedProduct}`)
       .then((res) => res.json())
       .then(setVariants)
       .catch(console.error);
@@ -43,7 +44,7 @@ export function FileUploader() {
     formData.append("variant_id", selectedVariant);
 
     try {
-      const res = await fetch("http://localhost:3000/images", {
+      const res = await fetch(`${baseUrl}/images`, {
         method: "POST",
         body: formData,
       });

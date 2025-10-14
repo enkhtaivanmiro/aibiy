@@ -71,6 +71,7 @@ export function PromotionForm({
   const updateFormData = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,8 +92,8 @@ export function PromotionForm({
 
     try {
       const url = promotionId
-        ? `http://localhost:3000/promos/${promotionId}`
-        : `http://localhost:3000/promos`;
+        ? `${baseUrl}/promos/${promotionId}`
+        : `${baseUrl}/promos`;
       const method = promotionId ? "PATCH" : "POST";
 
       const res = await fetch(url, {

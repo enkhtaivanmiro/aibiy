@@ -74,12 +74,13 @@ export function OrderManagement() {
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
 
   const authFetch = useAuthFetch();
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   useEffect(() => {
     const fetchOrders = async () => {
       setLoading(true);
       try {
-        const response = await authFetch("http://localhost:3000/orders");
+        const response = await authFetch(`${baseUrl}/orders`);
         if (!response.ok) throw new Error("Failed to fetch orders");
         const data: Orders[] = await response.json();
         setOrders(data);

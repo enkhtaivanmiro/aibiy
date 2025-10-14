@@ -43,9 +43,10 @@ export function AttributeManager({
   const [newAttribute, setNewAttribute] = useState({ name: "", values: "" });
   const authFetch = useAuthFetch();
 
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   const fetchAttributes = async () => {
     try {
-      const res = await authFetch("http://localhost:3000/attribute");
+      const res = await authFetch(`${baseUrl}/attribute`);
       if (!res.ok) throw new Error("Failed to fetch attributes");
       setAttributes(await res.json());
     } catch (err) {
@@ -55,7 +56,7 @@ export function AttributeManager({
 
   const fetchAttributeValues = async () => {
     try {
-      const res = await authFetch("http://localhost:3000/attribute_value");
+      const res = await authFetch(`${baseUrl}/attribute_value`);
       if (!res.ok) throw new Error("Failed to fetch attribute values");
       setAttributeValues(await res.json());
     } catch (err) {
@@ -74,7 +75,7 @@ export function AttributeManager({
   const handleAddAttribute = async () => {
     if (!newAttribute.name || !newAttribute.values) return;
     try {
-      const resAttr = await authFetch("http://localhost:3000/attribute", {
+      const resAttr = await authFetch(`${baseUrl}/attribute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: newAttribute.name }),
@@ -89,7 +90,7 @@ export function AttributeManager({
 
       await Promise.all(
         valuesArray.map((val) =>
-          authFetch("http://localhost:3000/attribute_value", {
+          authFetch(`${baseUrl}/attribute_value`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -118,7 +119,7 @@ export function AttributeManager({
     if (!confirmed) return;
 
     try {
-      const res = await authFetch(`http://localhost:3000/attribute/${attrId}`, {
+      const res = await authFetch(`${baseUrl}/attribute/${attrId}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Failed to delete attribute");
@@ -141,10 +142,9 @@ export function AttributeManager({
     if (!confirmed) return;
 
     try {
-      const res = await authFetch(
-        `http://localhost:3000/attribute_value/${valueId}`,
-        { method: "DELETE" }
-      );
+      const res = await authFetch(`${baseUrl}/attribute_value/${valueId}`, {
+        method: "DELETE",
+      });
       if (!res.ok) throw new Error("Failed to delete value");
 
       setAttributeValues((prev) => prev.filter((v) => v.id !== valueId));
@@ -160,14 +160,11 @@ export function AttributeManager({
     if (!newName || newName === attr.name) return;
 
     try {
-      const res = await authFetch(
-        `http://localhost:3000/attribute/${attr.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: newName }),
-        }
-      );
+      const res = await authFetch(`${baseUrl}/attribute/${attr.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName }),
+      });
       if (!res.ok) throw new Error("Failed to update attribute");
 
       await fetchAttributes();
@@ -187,17 +184,14 @@ export function AttributeManager({
     if (!newName && !newPresentation) return;
 
     try {
-      const res = await authFetch(
-        `http://localhost:3000/attribute_value/${value.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: newName || undefined,
-            presentation: newPresentation || undefined,
-          }),
-        }
-      );
+      const res = await authFetch(`${baseUrl}/attribute_value/${value.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName || undefined,
+          presentation: newPresentation || undefined,
+        }),
+      });
       if (!res.ok) throw new Error("Failed to update value");
 
       await fetchAttributeValues();

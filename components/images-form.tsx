@@ -8,6 +8,7 @@ import { Trash2, Loader2, CheckCircle, XCircle } from "lucide-react";
 import { Label } from "@radix-ui/react-label";
 
 const useAuthFetch = () => {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   const authFetch = useCallback(
     async (url: string, options: RequestInit = {}) => {
       const isFormData = options.body instanceof FormData;
@@ -24,9 +25,7 @@ const useAuthFetch = () => {
         delete (requestHeaders as Record<string, string>)["Content-Type"];
       }
 
-      const fullUrl = url.startsWith("http")
-        ? url
-        : `http://localhost:3000${url}`;
+      const fullUrl = url.startsWith("http") ? url : `${baseUrl}${url}`;
 
       return fetch(fullUrl, {
         ...options,

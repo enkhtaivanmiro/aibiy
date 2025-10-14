@@ -11,19 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 
-// ----------------------------------------------------------------
-// FIX: Inlined useAuthFetch hook to resolve dependency error.
 const useAuthFetch = () => {
-  // In a real application, replace this with actual token logic
   const mockToken = "mock_auth_token_12345";
 
   const authFetch = useCallback(
     async (url: string, options: RequestInit = {}) => {
       const defaultHeaders = {
         "Content-Type": "application/json",
-        // Simulate authorization header
         Authorization: `Bearer ${mockToken}`,
       };
 
@@ -39,7 +34,7 @@ const useAuthFetch = () => {
 
       return response;
     },
-    [] // Dependencies for useCallback
+    []
   );
 
   return authFetch;
@@ -56,30 +51,26 @@ export function OrderStatusUpdate({
   onClose,
 }: OrderStatusUpdateProps) {
   const [newStatus, setNewStatus] = useState("");
-  // Removed trackingNumber state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const authFetch = useAuthFetch();
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStatus) return;
 
-    // Removed trackingNumber validation
-
     setLoading(true);
     setError(null);
 
-    // Prepare the body with only the status
     const body = {
       status: newStatus,
-      // Removed conditional trackingNumber inclusion
     };
 
     try {
       const response = await authFetch(
-        `http://localhost:3000/orders/${orderId}/change-status`,
+        `${baseUrl}/orders/${orderId}/change-status`,
         {
           method: "PATCH",
           body: JSON.stringify(body),
@@ -91,9 +82,7 @@ export function OrderStatusUpdate({
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorMessage;
-        } catch {
-          // Ignore if JSON parsing fails
-        }
+        } catch {}
         throw new Error(errorMessage);
       }
 
@@ -117,7 +106,6 @@ export function OrderStatusUpdate({
           value={newStatus}
           onValueChange={(value) => {
             setNewStatus(value);
-            // Clear validation error when status changes
             setError(null);
           }}
         >
@@ -125,7 +113,6 @@ export function OrderStatusUpdate({
             <SelectValue placeholder="Select new status" />
           </SelectTrigger>
           <SelectContent>
-            {/* Using standard e-commerce status flow */}
             <SelectItem value="pending">Pending (Order Received)</SelectItem>
             <SelectItem value="processing">Processing (Preparing)</SelectItem>
             <SelectItem value="shipped">Shipped (In Transit)</SelectItem>
@@ -134,8 +121,6 @@ export function OrderStatusUpdate({
           </SelectContent>
         </Select>
       </div>
-
-      {/* Removed Shipping Number input */}
 
       {error && <p className="text-red-600 font-medium text-sm">{error}</p>}
 

@@ -70,12 +70,13 @@ export default function PromotionsManagement() {
     active: false,
   });
 
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   useEffect(() => {
     if (!isAuthenticated || !token) return;
 
     const fetchPromos = async () => {
       try {
-        const res = await fetch("http://localhost:3000/promos", {
+        const res = await fetch(`${baseUrl}/promos`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) throw new Error("Failed to fetch promotions");
@@ -96,7 +97,7 @@ export default function PromotionsManagement() {
   const toggleActive = async (id: string, current: boolean) => {
     if (!token) return;
     try {
-      const res = await fetch(`http://localhost:3000/promos/${id}`, {
+      const res = await fetch(`${baseUrl}/promos/${id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -117,7 +118,7 @@ export default function PromotionsManagement() {
   const deletePromo = async (id: string) => {
     if (!token) return;
     try {
-      await fetch(`http://localhost:3000/promos/${id}`, {
+      await fetch(`${baseUrl}/promos/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -198,17 +199,14 @@ export default function PromotionsManagement() {
     }
 
     try {
-      const res = await fetch(
-        `http://localhost:3000/promos/${editingPromo.id}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(updatedData),
-        }
-      );
+      const res = await fetch(`${baseUrl}/promos/${editingPromo.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(updatedData),
+      });
 
       if (!res.ok) throw new Error("Failed to update promotion");
 
