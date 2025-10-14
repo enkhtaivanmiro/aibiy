@@ -1,36 +1,41 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 interface StockAdjustmentFormProps {
-  onClose: () => void
+  onClose: () => void;
 }
 
 export function StockAdjustmentForm({ onClose }: StockAdjustmentFormProps) {
-  const [adjustmentType, setAdjustmentType] = useState("increase")
-  const [selectedProduct, setSelectedProduct] = useState("")
-  const [quantity, setQuantity] = useState("")
-  const [reason, setReason] = useState("")
+  const [adjustmentType, setAdjustmentType] = useState("increase");
+  const [selectedProduct, setSelectedProduct] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [reason, setReason] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    // Handle stock adjustment - call PATCH /variant/{id}/stock API
+    e.preventDefault();
     console.log("Stock adjustment:", {
       product: selectedProduct,
       type: adjustmentType,
       quantity: adjustmentType === "increase" ? +quantity : -quantity,
       reason,
-    })
-    onClose()
-  }
+    });
+    onClose();
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -41,9 +46,15 @@ export function StockAdjustmentForm({ onClose }: StockAdjustmentFormProps) {
             <SelectValue placeholder="Choose a product variant" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="wh-001-blk">Wireless Headphones - Black (WH-001-BLK)</SelectItem>
-            <SelectItem value="gm-002-red">Gaming Mouse - Red (GM-002-RED)</SelectItem>
-            <SelectItem value="sw-003-sil">Smart Watch - Silver (SW-003-SIL)</SelectItem>
+            <SelectItem value="wh-001-blk">
+              Wireless Headphones - Black (WH-001-BLK)
+            </SelectItem>
+            <SelectItem value="gm-002-red">
+              Gaming Mouse - Red (GM-002-RED)
+            </SelectItem>
+            <SelectItem value="sw-003-sil">
+              Smart Watch - Silver (SW-003-SIL)
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -95,7 +106,11 @@ export function StockAdjustmentForm({ onClose }: StockAdjustmentFormProps) {
       {reason === "other" && (
         <div className="space-y-2">
           <Label htmlFor="custom-reason">Custom Reason</Label>
-          <Textarea id="custom-reason" placeholder="Enter custom reason" rows={3} />
+          <Textarea
+            id="custom-reason"
+            placeholder="Enter custom reason"
+            rows={3}
+          />
         </div>
       )}
 
@@ -106,5 +121,5 @@ export function StockAdjustmentForm({ onClose }: StockAdjustmentFormProps) {
         <Button type="submit">Apply Adjustment</Button>
       </div>
     </form>
-  )
+  );
 }

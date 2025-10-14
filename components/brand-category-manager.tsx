@@ -1,63 +1,88 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Plus, Edit, Trash2 } from "lucide-react"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Plus, Edit } from "lucide-react";
 
-const mockBrands = [
-  { id: 1, name: "TechBrand", description: "Premium technology products" },
-  { id: 2, name: "GameCorp", description: "Gaming accessories and peripherals" },
-  { id: 3, name: "FashionCo", description: "Trendy fashion and apparel" },
-]
+interface Brand {
+  id: string;
+  name: string;
+  description?: string;
+}
 
-const mockCategories = [
-  { id: 1, name: "Electronics", description: "Electronic devices and accessories" },
-  { id: 2, name: "Clothing", description: "Apparel and fashion items" },
-  { id: 3, name: "Home & Garden", description: "Home improvement and garden supplies" },
-]
+interface Category {
+  id: string;
+  name: string;
+  description?: string;
+}
 
-export function BrandCategoryManager() {
-  const [brands, setBrands] = useState(mockBrands)
-  const [categories, setCategories] = useState(mockCategories)
-  const [newBrand, setNewBrand] = useState({ name: "", description: "" })
-  const [newCategory, setNewCategory] = useState({ name: "", description: "" })
+interface BrandCategoryManagerProps {
+  brands: Brand[];
+  categories: Category[];
+  onClose: () => void;
+  onUpdated: () => Promise<void>;
+}
 
-  const handleAddBrand = () => {
-    if (newBrand.name) {
-      const brand = {
-        id: Date.now(),
-        name: newBrand.name,
-        description: newBrand.description,
-      }
-      setBrands([...brands, brand])
-      setNewBrand({ name: "", description: "" })
+export function BrandCategoryManager({
+  brands: initialBrands,
+  categories: initialCategories,
+  onClose,
+  onUpdated,
+}: BrandCategoryManagerProps) {
+  const [brands, setBrands] = useState<Brand[]>(initialBrands || []);
+  const [categories, setCategories] = useState<Category[]>(
+    initialCategories || []
+  );
+  const [newBrand, setNewBrand] = useState({ name: "", description: "" });
+  const [newCategory, setNewCategory] = useState({ name: "", description: "" });
+
+  const handleAddBrand = async () => {
+    if (!newBrand.name) return;
+    try {
+      const res = await fetch("http://localhost:3000/brand", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newBrand),
+      });
+      if (!res.ok) throw new Error("Failed to create brand");
+      const brand = await res.json();
+      setBrands([...brands, brand]);
+      setNewBrand({ name: "", description: "" });
+      await onUpdated();
+    } catch (err) {
+      console.error(err);
     }
-  }
+  };
 
-  const handleAddCategory = () => {
-    if (newCategory.name) {
-      const category = {
-        id: Date.now(),
-        name: newCategory.name,
-        description: newCategory.description,
-      }
-      setCategories([...categories, category])
-      setNewCategory({ name: "", description: "" })
+  const handleAddCategory = async () => {
+    if (!newCategory.name) return;
+    try {
+      const res = await fetch("http://localhost:3000/category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newCategory),
+      });
+      if (!res.ok) throw new Error("Failed to create category");
+      const category = await res.json();
+      setCategories([...categories, category]);
+      setNewCategory({ name: "", description: "" });
+      await onUpdated();
+    } catch (err) {
+      console.error(err);
     }
-  }
-
-  const handleDeleteBrand = (id: number) => {
-    setBrands(brands.filter((brand) => brand.id !== id))
-  }
-
-  const handleDeleteCategory = (id: number) => {
-    setCategories(categories.filter((category) => category.id !== id))
-  }
+  };
 
   return (
     <Tabs defaultValue="brands" className="w-full">
@@ -66,8 +91,8 @@ export function BrandCategoryManager() {
         <TabsTrigger value="categories">Categories</TabsTrigger>
       </TabsList>
 
+      {/* Brands Tab */}
       <TabsContent value="brands" className="space-y-4">
-        {/* Add New Brand */}
         <Card>
           <CardHeader>
             <CardTitle>Add New Brand</CardTitle>
@@ -80,7 +105,9 @@ export function BrandCategoryManager() {
                   id="brand-name"
                   placeholder="Enter brand name"
                   value={newBrand.name}
-                  onChange={(e) => setNewBrand({ ...newBrand, name: e.target.value })}
+                  onChange={(e) =>
+                    setNewBrand({ ...newBrand, name: e.target.value })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -89,7 +116,9 @@ export function BrandCategoryManager() {
                   id="brand-desc"
                   placeholder="Enter brand description"
                   value={newBrand.description}
-                  onChange={(e) => setNewBrand({ ...newBrand, description: e.target.value })}
+                  onChange={(e) =>
+                    setNewBrand({ ...newBrand, description: e.target.value })
+                  }
                 />
               </div>
             </div>
@@ -100,7 +129,6 @@ export function BrandCategoryManager() {
           </CardContent>
         </Card>
 
-        {/* Existing Brands */}
         <Card>
           <CardHeader>
             <CardTitle>Existing Brands</CardTitle>
@@ -124,9 +152,6 @@ export function BrandCategoryManager() {
                         <Button variant="ghost" size="sm">
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDeleteBrand(brand.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -137,8 +162,8 @@ export function BrandCategoryManager() {
         </Card>
       </TabsContent>
 
+      {/* Categories Tab */}
       <TabsContent value="categories" className="space-y-4">
-        {/* Add New Category */}
         <Card>
           <CardHeader>
             <CardTitle>Add New Category</CardTitle>
@@ -151,7 +176,9 @@ export function BrandCategoryManager() {
                   id="category-name"
                   placeholder="Enter category name"
                   value={newCategory.name}
-                  onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+                  onChange={(e) =>
+                    setNewCategory({ ...newCategory, name: e.target.value })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -160,7 +187,12 @@ export function BrandCategoryManager() {
                   id="category-desc"
                   placeholder="Enter category description"
                   value={newCategory.description}
-                  onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                  onChange={(e) =>
+                    setNewCategory({
+                      ...newCategory,
+                      description: e.target.value,
+                    })
+                  }
                 />
               </div>
             </div>
@@ -171,7 +203,6 @@ export function BrandCategoryManager() {
           </CardContent>
         </Card>
 
-        {/* Existing Categories */}
         <Card>
           <CardHeader>
             <CardTitle>Existing Categories</CardTitle>
@@ -188,15 +219,14 @@ export function BrandCategoryManager() {
               <TableBody>
                 {categories.map((category) => (
                   <TableRow key={category.id}>
-                    <TableCell className="font-medium">{category.name}</TableCell>
+                    <TableCell className="font-medium">
+                      {category.name}
+                    </TableCell>
                     <TableCell>{category.description}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Button variant="ghost" size="sm">
                           <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDeleteCategory(category.id)}>
-                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
@@ -208,5 +238,5 @@ export function BrandCategoryManager() {
         </Card>
       </TabsContent>
     </Tabs>
-  )
+  );
 }

@@ -1,10 +1,10 @@
-import { DashboardLayout } from '@/components/dashboard-layout'
-import { DashboardOverview } from '@/components/dashboard-overview'
+import { DashboardLayout } from "@/components/dashboard-layout";
+import { ProductManagement } from "@/components/product-management";
 
 export default function AdminDashboard() {
   return (
     <DashboardLayout>
-      <DashboardOverview />
+      <ProductManagement />
     </DashboardLayout>
-  )
+  );
 }

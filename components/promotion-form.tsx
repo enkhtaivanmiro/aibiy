@@ -1,290 +1,260 @@
-"use client"
+"use client";
 
-import type React from "react"
-
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CalendarIcon } from "lucide-react"
-import { format } from "date-fns"
-import { cn } from "@/lib/utils"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { Textarea } from "./ui/textarea";
 
 interface PromotionFormProps {
-  promotionId?: number | null
-  onClose: () => void
+  promotionId?: number | null;
+  onClose: () => void;
+  initialData?: any;
+  onCreated?: (promo: any) => void;
 }
 
-export function PromotionForm({ promotionId, onClose }: PromotionFormProps) {
+export function PromotionForm({
+  promotionId,
+  onClose,
+  initialData,
+  onCreated,
+}: PromotionFormProps) {
+  const { token } = useAuth();
+
   const [formData, setFormData] = useState({
     name: "",
-    description: "",
-    type: "percentage",
-    value: "",
-    minOrderAmount: "",
-    maxDiscount: "",
-    usageLimit: "",
-    isActive: true,
-    startDate: new Date(),
-    endDate: undefined as Date | undefined,
-    applicableProducts: "all",
-    customerSegment: "all",
-    stackable: false,
-    oneTimeUse: false,
-  })
+    quantity: 0,
+    discount_type: "percentage" as "percentage" | "fixed",
+    discount_value: 0,
+    applies_to: [] as string[],
+    active: true,
+    start_date: undefined as Date | undefined,
+    end_date: undefined as Date | undefined,
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    // Handle form submission - call POST /promos or PATCH /promos/{id} API
-    console.log("Submitting promotion:", formData)
-    onClose()
-  }
+  useEffect(() => {
+    if (!initialData) return;
+    setFormData({
+      name: initialData.name || "",
+      quantity: initialData.quantity || 0,
+      discount_type: initialData.discount_type || "percentage",
+      discount_value: initialData.discount_value || 0,
+      applies_to: initialData.applies_to || [],
+      active: initialData.active ?? true,
+      start_date: initialData.start_date
+        ? new Date(initialData.start_date)
+        : undefined,
+      end_date: initialData.end_date
+        ? new Date(initialData.end_date)
+        : undefined,
+    });
+  }, [initialData]);
 
   const updateFormData = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+
+    const payload = {
+      name: formData.name,
+      quantity: Number(formData.quantity),
+      discount_type: formData.discount_type,
+      discount_value: Number(formData.discount_value),
+      applies_to: formData.applies_to,
+      active: formData.active,
+      start_date: formData.start_date
+        ? formData.start_date.toISOString()
+        : undefined,
+      end_date: formData.end_date ? formData.end_date.toISOString() : undefined,
+    };
+
+    try {
+      const url = promotionId
+        ? `http://localhost:3000/promos/${promotionId}`
+        : `http://localhost:3000/promos`;
+      const method = promotionId ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) throw new Error("Failed to save promotion");
+      const savedPromo = await res.json();
+
+      if (!promotionId && onCreated) {
+        onCreated(savedPromo);
+      }
+
+      onClose();
+    } catch (err) {
+      console.error(err);
+      alert("Error saving promotion");
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Tabs defaultValue="basic" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="basic">Basic Info</TabsTrigger>
-          <TabsTrigger value="conditions">Conditions</TabsTrigger>
-          <TabsTrigger value="targeting">Targeting</TabsTrigger>
-        </TabsList>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            {promotionId ? "Edit Promotion" : "Create Promotion"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Promotion Name</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => updateFormData("name", e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="quantity">Quantity</Label>
+              <Input
+                id="quantity"
+                type="number"
+                value={formData.quantity}
+                onChange={(e) =>
+                  updateFormData("quantity", Number(e.target.value))
+                }
+                required
+              />
+            </div>
+          </div>
 
-        <TabsContent value="basic" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Basic Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Promotion Code</Label>
-                  <Input
-                    id="name"
-                    placeholder="e.g., SAVE10, FREESHIP"
-                    value={formData.name}
-                    onChange={(e) => updateFormData("name", e.target.value.toUpperCase())}
-                    required
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="discount_type">Discount Type</Label>
+              <Select
+                value={formData.discount_type}
+                onValueChange={(val) => updateFormData("discount_type", val)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percentage">Percentage</SelectItem>
+                  <SelectItem value="fixed">Fixed Amount</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="discount_value">Discount Value</Label>
+              <Input
+                id="discount_value"
+                type="number"
+                value={formData.discount_value}
+                onChange={(e) =>
+                  updateFormData("discount_value", Number(e.target.value))
+                }
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Start Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn("w-full justify-start text-left")}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {formData.start_date
+                      ? format(formData.start_date, "PPP")
+                      : "Pick a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={formData.start_date}
+                    onSelect={(date) => updateFormData("start_date", date)}
+                    initialFocus
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="type">Discount Type</Label>
-                  <Select value={formData.type} onValueChange={(value) => updateFormData("type", value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="percentage">Percentage Off</SelectItem>
-                      <SelectItem value="fixed_amount">Fixed Amount Off</SelectItem>
-                      <SelectItem value="free_shipping">Free Shipping</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  placeholder="Brief description of the promotion"
-                  value={formData.description}
-                  onChange={(e) => updateFormData("description", e.target.value)}
-                  rows={3}
-                />
-              </div>
-
-              {formData.type !== "free_shipping" && (
-                <div className="space-y-2">
-                  <Label htmlFor="value">Discount Value {formData.type === "percentage" ? "(%)" : "($)"}</Label>
-                  <Input
-                    id="value"
-                    type="number"
-                    step={formData.type === "percentage" ? "1" : "0.01"}
-                    min="0"
-                    max={formData.type === "percentage" ? "100" : undefined}
-                    placeholder={formData.type === "percentage" ? "10" : "20.00"}
-                    value={formData.value}
-                    onChange={(e) => updateFormData("value", e.target.value)}
-                    required
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="space-y-2">
+              <Label>End Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn("w-full justify-start text-left")}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {formData.end_date
+                      ? format(formData.end_date, "PPP")
+                      : "No end date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={formData.end_date}
+                    onSelect={(date) => updateFormData("end_date", date)}
+                    initialFocus
                   />
-                </div>
-              )}
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="startDate">Start Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className={cn("w-full justify-start text-left font-normal")}>
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {formData.startDate ? format(formData.startDate, "PPP") : "Pick a date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={formData.startDate}
-                        onSelect={(date) => updateFormData("startDate", date)}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="endDate">End Date (Optional)</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className={cn("w-full justify-start text-left font-normal")}>
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {formData.endDate ? format(formData.endDate, "PPP") : "No end date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={formData.endDate}
-                        onSelect={(date) => updateFormData("endDate", date)}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="conditions" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Usage Conditions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="minOrderAmount">Minimum Order Amount ($)</Label>
-                  <Input
-                    id="minOrderAmount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    value={formData.minOrderAmount}
-                    onChange={(e) => updateFormData("minOrderAmount", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="maxDiscount">Maximum Discount ($)</Label>
-                  <Input
-                    id="maxDiscount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="No limit"
-                    value={formData.maxDiscount}
-                    onChange={(e) => updateFormData("maxDiscount", e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="usageLimit">Usage Limit</Label>
-                <Input
-                  id="usageLimit"
-                  type="number"
-                  min="1"
-                  placeholder="Unlimited"
-                  value={formData.usageLimit}
-                  onChange={(e) => updateFormData("usageLimit", e.target.value)}
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="stackable"
-                  checked={formData.stackable}
-                  onChange={(e) => updateFormData("stackable", e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <Label htmlFor="stackable">Can be combined with other promotions</Label>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="oneTimeUse"
-                  checked={formData.oneTimeUse}
-                  onChange={(e) => updateFormData("oneTimeUse", e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <Label htmlFor="oneTimeUse">One-time use per customer</Label>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="targeting" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Targeting Options</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="applicableProducts">Applicable Products</Label>
-                <Select
-                  value={formData.applicableProducts}
-                  onValueChange={(value) => updateFormData("applicableProducts", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Products</SelectItem>
-                    <SelectItem value="specific">Specific Products</SelectItem>
-                    <SelectItem value="category">Specific Categories</SelectItem>
-                    <SelectItem value="brand">Specific Brands</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="customerSegment">Customer Segment</Label>
-                <Select
-                  value={formData.customerSegment}
-                  onValueChange={(value) => updateFormData("customerSegment", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Customers</SelectItem>
-                    <SelectItem value="new">New Customers</SelectItem>
-                    <SelectItem value="returning">Returning Customers</SelectItem>
-                    <SelectItem value="vip">VIP Customers</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+          <div className="space-y-2">
+            <Label>Applies To (JSON array)</Label>
+            <Textarea
+              value={JSON.stringify(formData.applies_to, null, 2)}
+              onChange={(e) => {
+                try {
+                  const val = JSON.parse(e.target.value);
+                  if (Array.isArray(val)) updateFormData("applies_to", val);
+                } catch {}
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="flex justify-end space-x-2 pt-4">
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit">{promotionId ? "Update Promotion" : "Create Promotion"}</Button>
+        <Button type="submit">
+          {promotionId ? "Update Promotion" : "Create Promotion"}
+        </Button>
       </div>
     </form>
-  )
+  );
 }

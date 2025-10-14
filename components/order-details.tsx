@@ -1,298 +1,332 @@
-"use client"
+"use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Package, User, MapPin, CreditCard, Tag, Calendar } from "lucide-react"
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Package,
+  User,
+  MapPin,
+  CreditCard,
+  Tag,
+  Calendar,
+  X,
+} from "lucide-react";
 
 interface OrderDetailsProps {
-  orderId: string
-  onClose: () => void
+  orderId: string;
+  onClose: () => void;
 }
 
-// Mock order details - in real app this would come from GET /orders/{id} API
-const mockOrderDetails = {
-  id: "ORD-1001",
-  customerName: "John Smith",
-  customerEmail: "john@example.com",
-  customerPhone: "+1 (555) 123-4567",
-  status: "pending",
-  total: 299.99,
-  subtotal: 269.99,
-  tax: 21.6,
-  shipping: 8.4,
-  discount: 29.99,
-  createdAt: "2024-01-15T10:30:00Z",
-  updatedAt: "2024-01-15T10:30:00Z",
-  shippingAddress: {
-    name: "John Smith",
-    street: "123 Main St",
-    city: "New York",
-    state: "NY",
-    zipCode: "10001",
-    country: "United States",
-  },
-  billingAddress: {
-    name: "John Smith",
-    street: "123 Main St",
-    city: "New York",
-    state: "NY",
-    zipCode: "10001",
-    country: "United States",
-  },
-  paymentMethod: "Credit Card ending in 4242",
-  promoCode: "SAVE10",
-  items: [
-    {
-      id: 1,
-      productName: "Wireless Headphones",
-      variant: "Black",
-      sku: "WH-001-BLK",
-      quantity: 1,
-      price: 99.99,
-      total: 99.99,
-      image: "/wireless-headphones.png",
-    },
-    {
-      id: 2,
-      productName: "Gaming Mouse",
-      variant: "Red",
-      sku: "GM-002-RED",
-      quantity: 2,
-      price: 59.99,
-      total: 119.99,
-      image: "/gaming-mouse.png",
-    },
-    {
-      id: 3,
-      productName: "Smart Watch",
-      variant: "Silver",
-      sku: "SW-003-SIL",
-      quantity: 1,
-      price: 199.99,
-      total: 199.99,
-      image: "/smartwatch-lifestyle.png",
-    },
-  ],
-  timeline: [
-    {
-      status: "Order Placed",
-      timestamp: "2024-01-15T10:30:00Z",
-      description: "Order received and payment confirmed",
-    },
-    {
-      status: "Payment Confirmed",
-      timestamp: "2024-01-15T10:31:00Z",
-      description: "Payment processed successfully",
-    },
-  ],
-}
+const getStatusBadge = (status: string) => {
+  const statusConfig = {
+    paid: { variant: "default" as const, text: "Paid" },
+    pending: { variant: "secondary" as const, text: "Pending" },
+    cancelled: { variant: "destructive" as const, text: "Cancelled" },
+  };
+  const config = statusConfig[status as keyof typeof statusConfig] || {
+    variant: "secondary" as const,
+    text: "Unknown",
+  };
+  return (
+    <Badge variant={config.variant}>
+      <span className="capitalize">{config.text}</span>
+    </Badge>
+  );
+};
 
 export function OrderDetails({ orderId, onClose }: OrderDetailsProps) {
-  const order = mockOrderDetails // In real app, fetch by orderId
+  const [order, setOrder] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const getStatusBadge = (status: string) => {
-    const statusConfig = {
-      pending: { variant: "secondary" as const, color: "text-yellow-600" },
-      processing: { variant: "default" as const, color: "text-blue-600" },
-      shipped: { variant: "default" as const, color: "text-purple-600" },
-      delivered: { variant: "default" as const, color: "text-green-600" },
-      cancelled: { variant: "destructive" as const, color: "text-red-600" },
+  useEffect(() => {
+    async function fetchOrder() {
+      try {
+        const res = await fetch(`http://localhost:3000/orders/${orderId}/full`);
+        if (!res.ok) {
+          if (res.status === 404) {
+            setOrder(null);
+            return;
+          }
+          throw new Error(`Failed to fetch order: ${res.statusText}`);
+        }
+
+        const data = await res.json();
+
+        const orderData = data;
+
+        if (!orderData || !orderData.id) {
+          throw new Error("Order data is empty or invalid.");
+        }
+
+        if (orderData.order_items === null) {
+          orderData.order_items = [];
+        }
+
+        setOrder(orderData);
+      } catch (err) {
+        console.error("Error fetching order details:", err);
+        setOrder(null);
+      } finally {
+        setLoading(false);
+      }
     }
+    fetchOrder();
+  }, [orderId]);
 
-    const config = statusConfig[status as keyof typeof statusConfig]
-    return (
-      <Badge variant={config?.variant || "secondary"}>
-        <span className="capitalize">{status}</span>
-      </Badge>
-    )
-  }
+  if (loading)
+    return <div className="p-6 text-center">Loading order details...</div>;
+  if (!order) return <div className="p-6 text-center">Order not found.</div>;
+
+  const orderItems = order.order_items || [];
 
   return (
-    <div className="space-y-6">
-      {/* Order Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold">{order.id}</h2>
-          <p className="text-sm text-muted-foreground">
-            Placed on {new Date(order.createdAt).toLocaleDateString()} at{" "}
-            {new Date(order.createdAt).toLocaleTimeString()}
-          </p>
+    <div className="max-w-[90rem] mx-auto px-6 py-6">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">Order: {order.id}</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Placed on {new Date(order.created_at).toLocaleDateString()} at{" "}
+              {new Date(order.created_at).toLocaleTimeString()}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            {getStatusBadge(order.status)}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          {getStatusBadge(order.status)}
-          <Button size="sm">Update Status</Button>
-        </div>
-      </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Order Items */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Order Items ({order.items.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Product</TableHead>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Qty</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {order.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={item.image || "/placeholder.svg"}
-                            alt={item.productName}
-                            className="w-10 h-10 rounded-lg object-cover"
-                          />
-                          <div>
-                            <div className="font-medium">{item.productName}</div>
-                            <div className="text-sm text-muted-foreground">{item.variant}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">{item.sku}</TableCell>
-                      <TableCell>{item.quantity}</TableCell>
-                      <TableCell>${item.price.toFixed(2)}</TableCell>
-                      <TableCell className="font-medium">${item.total.toFixed(2)}</TableCell>
+        <div className="grid gap-6 lg:grid-cols-3 max-w-full">
+          <div className="lg:col-span-2 space-y-6 w-full">
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Order Items ({orderItems.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <Table className="min-w-[700px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Attributes</TableHead>
+                      <TableHead>Qty</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Total</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {orderItems.map((item: any) => {
+                      const productName = item.product?.name || "N/A";
+                      const productCover =
+                        item.product?.cover || "/placeholder.png";
+                      const itemTotal =
+                        Number(item.price_at_purchase) * item.quantity;
 
-          {/* Order Timeline */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Order Timeline
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {order.timeline.map((event, index) => (
-                  <div key={index} className="flex items-start gap-3">
+                      const itemAttributes = item.attributes || [];
+
+                      return (
+                        <TableRow key={item.item_id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={productCover}
+                                alt={productName}
+                                className="w-10 h-10 rounded-lg object-cover"
+                              />
+                              <div>
+                                <div className="font-medium">{productName}</div>
+                                {item.customName && (
+                                  <div className="text-sm text-muted-foreground">
+                                    Custom Name: {item.customName}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+
+                          <TableCell>
+                            {itemAttributes.length > 0 ? (
+                              <div className="flex flex-wrap gap-1">
+                                {itemAttributes.map(
+                                  (attr: any, index: number) => (
+                                    <Badge
+                                      key={index}
+                                      variant="outline"
+                                      className="text-xs font-normal"
+                                    >
+                                      <span className="font-medium mr-1 capitalize">
+                                        {attr.attribute_name}:
+                                      </span>
+                                      <span className="capitalize">
+                                        {attr.value_name}
+                                      </span>
+                                    </Badge>
+                                  )
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>{item.quantity}</TableCell>
+                          <TableCell>
+                            ₮{Number(item.price_at_purchase).toLocaleString()}
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            ₮{itemTotal.toLocaleString()}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Order Timeline
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
                     <div className="w-2 h-2 rounded-full bg-primary mt-2" />
                     <div className="flex-1">
-                      <div className="font-medium">{event.status}</div>
-                      <div className="text-sm text-muted-foreground">{event.description}</div>
+                      <div className="font-medium">Order Placed</div>
                       <div className="text-xs text-muted-foreground mt-1">
-                        {new Date(event.timestamp).toLocaleString()}
+                        {new Date(order.created_at).toLocaleString()}
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                  {order.updated_at && (
+                    <div className="flex items-start gap-3">
+                      <div className="w-2 h-2 rounded-full bg-primary mt-2" />
+                      <div className="flex-1">
+                        <div className="font-medium">Last Updated</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          {new Date(order.updated_at).toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-        {/* Order Summary & Details */}
-        <div className="space-y-6">
-          {/* Customer Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5" />
-                Customer
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div>
-                <div className="font-medium">{order.customerName}</div>
-                <div className="text-sm text-muted-foreground">{order.customerEmail}</div>
-                <div className="text-sm text-muted-foreground">{order.customerPhone}</div>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="space-y-6 lg:col-span-1">
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  Customer
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm overflow-x-auto">
+                <div className="font-medium">{order.full_name}</div>
+                <div className="text-muted-foreground">{order.email}</div>
+                <div className="text-muted-foreground">
+                  {order.phone_number}
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* Shipping Address */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MapPin className="h-5 w-5" />
-                Shipping Address
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-sm">
-                <div>{order.shippingAddress.name}</div>
-                <div>{order.shippingAddress.street}</div>
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MapPin className="h-5 w-5" />
+                  Delivery Address
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <div className="text-sm">{order.address}</div>
+              </CardContent>
+            </Card>
+
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle>Order Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm overflow-x-auto">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>₮{Number(order.subtotal).toLocaleString()}</span>
+                </div>
+
+                {Number(order.discount_applied) > 0 && (
+                  <div className="flex justify-between text-red-500">
+                    <span>Discount (Promo ID: {order.promo_id})</span>
+                    <span>
+                      - ₮{Number(order.discount_applied).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+
+                <Separator />
+
+                <div className="flex justify-between text-base font-semibold">
+                  <span>Total</span>
+                  <span>₮{Number(order.total).toLocaleString()}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  Payment Info
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm overflow-x-auto">
                 <div>
-                  {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.zipCode}
+                  Payment Status:{" "}
+                  <span className="font-medium capitalize">{order.status}</span>
                 </div>
-                <div>{order.shippingAddress.country}</div>
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Payment Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                Payment
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="text-sm">{order.paymentMethod}</div>
-              {order.promoCode && (
-                <div className="flex items-center gap-2">
-                  <Tag className="h-4 w-4" />
-                  <span className="text-sm">Promo: {order.promoCode}</span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                {order.payment_id && <div>Payment ID: {order.payment_id}</div>}
 
-          {/* Order Summary */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Order Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span>Subtotal</span>
-                <span>${order.subtotal.toFixed(2)}</span>
-              </div>
-              {order.discount > 0 && (
-                <div className="flex justify-between text-sm text-green-600">
-                  <span>Discount</span>
-                  <span>-${order.discount.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm">
-                <span>Shipping</span>
-                <span>${order.shipping.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span>Tax</span>
-                <span>${order.tax.toFixed(2)}</span>
-              </div>
-              <Separator />
-              <div className="flex justify-between font-medium">
-                <span>Total</span>
-                <span>${order.total.toFixed(2)}</span>
-              </div>
-            </CardContent>
-          </Card>
+                {order.payment_result && (
+                  <>
+                    <div>
+                      Payment System Status: {order.payment_result.status}
+                    </div>
+                    {order.payment_result.paymentResult?.invoiceId && (
+                      <div>
+                        Invoice ID:{" "}
+                        {order.payment_result.paymentResult.invoiceId}
+                      </div>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

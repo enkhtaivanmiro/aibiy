@@ -1,14 +1,33 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Search,
   Filter,
@@ -21,11 +40,24 @@ import {
   Warehouse,
   Edit,
   Plus,
-} from "lucide-react"
-import { StockAdjustmentForm } from "./stock-adjustment-form"
-import { BulkStockUpdate } from "./bulk-stock-update"
+} from "lucide-react";
+import { StockAdjustmentForm } from "./stock-adjustment-form";
+import { BulkStockUpdate } from "./bulk-stock-update";
+import { useAuthFetch } from "@/hooks/useAuthFetch";
 
-// Mock data - in real app this would come from API
+interface Products {
+  id: string;
+  name: string;
+  is_drop: boolean;
+  is_hide: boolean;
+  is_sale: boolean;
+  min_price: number;
+  max_price: number;
+  brand_id?: string;
+  category_id?: string;
+  cover?: string;
+}
+
 const mockInventoryItems = [
   {
     id: 1,
@@ -75,7 +107,7 @@ const mockInventoryItems = [
     cost: 120.0,
     value: 0.0,
   },
-]
+];
 
 const mockStockMovements = [
   {
@@ -108,63 +140,97 @@ const mockStockMovements = [
     timestamp: "2024-01-14T14:20:00Z",
     user: "Jane Smith",
   },
-]
+];
 
 export function InventoryTracking() {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [showStockAdjustment, setShowStockAdjustment] = useState(false)
-  const [showBulkUpdate, setShowBulkUpdate] = useState(false)
-  const [selectedItems, setSelectedItems] = useState<number[]>([])
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [showStockAdjustment, setShowStockAdjustment] = useState(false);
+  const [showBulkUpdate, setShowBulkUpdate] = useState(false);
+  const [selectedItems, setSelectedItems] = useState<number[]>([]);
+  const [products, setProducts] = useState<Products[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchProducts();
+  });
+
+  const authFetch = useAuthFetch();
+
+  const fetchProducts = async () => {
+    setLoading(true);
+    try {
+      const response = await authFetch(`http://localhost:3000/product`);
+      if (!response.ok) throw new Error("Failed to fetch products");
+      const data = await response.json();
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   const filteredItems = mockInventoryItems.filter((item) => {
     const matchesSearch =
       item.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.sku.toLowerCase().includes(searchTerm.toLowerCase())
+      item.sku.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus = statusFilter === "all" || item.status === statusFilter
+    const matchesStatus =
+      statusFilter === "all" || item.status === statusFilter;
 
-    return matchesSearch && matchesStatus
-  })
+    return matchesSearch && matchesStatus;
+  });
 
-  const getStatusBadge = (status: string, currentStock: number, reorderLevel: number) => {
+  const getStatusBadge = (
+    status: string,
+    currentStock: number,
+    reorderLevel: number
+  ) => {
     if (status === "out_of_stock" || currentStock === 0) {
-      return <Badge variant="destructive">Out of Stock</Badge>
+      return <Badge variant="destructive">Out of Stock</Badge>;
     }
     if (status === "low_stock" || currentStock <= reorderLevel) {
-      return <Badge className="bg-yellow-500 text-white">Low Stock</Badge>
+      return <Badge className="bg-yellow-500 text-white">Low Stock</Badge>;
     }
-    return <Badge className="bg-primary text-primary-foreground">In Stock</Badge>
-  }
+    return (
+      <Badge className="bg-primary text-primary-foreground">In Stock</Badge>
+    );
+  };
 
   const getMovementIcon = (type: string) => {
     switch (type) {
       case "sale":
-        return <TrendingDown className="h-4 w-4 text-red-500" />
+        return <TrendingDown className="h-4 w-4 text-red-500" />;
       case "restock":
-        return <TrendingUp className="h-4 w-4 text-green-500" />
+        return <TrendingUp className="h-4 w-4 text-green-500" />;
       case "adjustment":
-        return <Edit className="h-4 w-4 text-blue-500" />
+        return <Edit className="h-4 w-4 text-blue-500" />;
       default:
-        return <Package className="h-4 w-4" />
+        return <Package className="h-4 w-4" />;
     }
-  }
+  };
 
-  const totalValue = mockInventoryItems.reduce((sum, item) => sum + item.value, 0)
+  const totalValue = mockInventoryItems.reduce(
+    (sum, item) => sum + item.value,
+    0
+  );
   const lowStockCount = mockInventoryItems.filter(
-    (item) => item.status === "low_stock" || item.currentStock <= item.reorderLevel,
-  ).length
+    (item) =>
+      item.status === "low_stock" || item.currentStock <= item.reorderLevel
+  ).length;
   const outOfStockCount = mockInventoryItems.filter(
-    (item) => item.status === "out_of_stock" || item.currentStock === 0,
-  ).length
+    (item) => item.status === "out_of_stock" || item.currentStock === 0
+  ).length;
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Inventory Tracking</h1>
-          <p className="text-muted-foreground">Monitor stock levels, track movements, and manage inventory</p>
+          <h1 className="text-2xl font-bold text-foreground">
+            Inventory Tracking
+          </h1>
+          <p className="text-muted-foreground">
+            Monitor stock levels, track movements, and manage inventory
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -188,7 +254,10 @@ export function InventoryTracking() {
             Export
           </Button>
 
-          <Dialog open={showStockAdjustment} onOpenChange={setShowStockAdjustment}>
+          <Dialog
+            open={showStockAdjustment}
+            onOpenChange={setShowStockAdjustment}
+          >
             <DialogTrigger asChild>
               <Button>
                 <Plus className="h-4 w-4 mr-2" />
@@ -199,7 +268,9 @@ export function InventoryTracking() {
               <DialogHeader>
                 <DialogTitle>Stock Adjustment</DialogTitle>
               </DialogHeader>
-              <StockAdjustmentForm onClose={() => setShowStockAdjustment(false)} />
+              <StockAdjustmentForm
+                onClose={() => setShowStockAdjustment(false)}
+              />
             </DialogContent>
           </Dialog>
         </div>
@@ -209,44 +280,60 @@ export function InventoryTracking() {
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Inventory Value</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total Inventory Value
+            </CardTitle>
             <Warehouse className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalValue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">
+              ${totalValue.toLocaleString()}
+            </div>
             <p className="text-xs text-muted-foreground">Across all products</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total SKUs</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total SKUs
+            </CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockInventoryItems.length}</div>
+            <div className="text-2xl font-bold">
+              {mockInventoryItems.length}
+            </div>
             <p className="text-xs text-muted-foreground">Active variants</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Low Stock Items</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Low Stock Items
+            </CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{lowStockCount}</div>
+            <div className="text-2xl font-bold text-yellow-600">
+              {lowStockCount}
+            </div>
             <p className="text-xs text-muted-foreground">Need reordering</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Out of Stock</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Out of Stock
+            </CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{outOfStockCount}</div>
+            <div className="text-2xl font-bold text-destructive">
+              {outOfStockCount}
+            </div>
             <p className="text-xs text-muted-foreground">Immediate attention</p>
           </CardContent>
         </Card>
@@ -322,9 +409,11 @@ export function InventoryTracking() {
                           checked={selectedItems.includes(item.id)}
                           onChange={(e) => {
                             if (e.target.checked) {
-                              setSelectedItems([...selectedItems, item.id])
+                              setSelectedItems([...selectedItems, item.id]);
                             } else {
-                              setSelectedItems(selectedItems.filter((id) => id !== item.id))
+                              setSelectedItems(
+                                selectedItems.filter((id) => id !== item.id)
+                              );
                             }
                           }}
                         />
@@ -332,16 +421,34 @@ export function InventoryTracking() {
                       <TableCell>
                         <div>
                           <div className="font-medium">{item.productName}</div>
-                          <div className="text-sm text-muted-foreground">{item.variant}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {item.variant}
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell className="font-mono text-sm">{item.sku}</TableCell>
-                      <TableCell className="font-medium">{item.currentStock}</TableCell>
-                      <TableCell className="text-muted-foreground">{item.reservedStock}</TableCell>
-                      <TableCell className="font-medium">{item.availableStock}</TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {item.sku}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {item.currentStock}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {item.reservedStock}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {item.availableStock}
+                      </TableCell>
                       <TableCell>{item.reorderLevel}</TableCell>
-                      <TableCell>{getStatusBadge(item.status, item.currentStock, item.reorderLevel)}</TableCell>
-                      <TableCell className="font-medium">${item.value.toFixed(2)}</TableCell>
+                      <TableCell>
+                        {getStatusBadge(
+                          item.status,
+                          item.currentStock,
+                          item.reorderLevel
+                        )}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        ${item.value.toFixed(2)}
+                      </TableCell>
                       <TableCell>{item.location}</TableCell>
                       <TableCell>
                         <Button variant="ghost" size="sm">
@@ -383,17 +490,29 @@ export function InventoryTracking() {
                           <span className="capitalize">{movement.type}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium">{movement.productName}</TableCell>
-                      <TableCell className="font-mono text-sm">{movement.sku}</TableCell>
+                      <TableCell className="font-medium">
+                        {movement.productName}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {movement.sku}
+                      </TableCell>
                       <TableCell>
-                        <span className={movement.quantity > 0 ? "text-green-600" : "text-red-600"}>
+                        <span
+                          className={
+                            movement.quantity > 0
+                              ? "text-green-600"
+                              : "text-red-600"
+                          }
+                        >
                           {movement.quantity > 0 ? "+" : ""}
                           {movement.quantity}
                         </span>
                       </TableCell>
                       <TableCell>{movement.reason}</TableCell>
                       <TableCell>{movement.user}</TableCell>
-                      <TableCell>{new Date(movement.timestamp).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        {new Date(movement.timestamp).toLocaleDateString()}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -414,15 +533,23 @@ export function InventoryTracking() {
               <CardContent>
                 <div className="space-y-3">
                   {mockInventoryItems
-                    .filter((item) => item.currentStock <= item.reorderLevel && item.currentStock > 0)
+                    .filter(
+                      (item) =>
+                        item.currentStock <= item.reorderLevel &&
+                        item.currentStock > 0
+                    )
                     .map((item) => (
-                      <div key={item.id} className="flex items-center justify-between p-3 bg-white rounded-lg">
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between p-3 bg-white rounded-lg"
+                      >
                         <div>
                           <div className="font-medium">
                             {item.productName} - {item.variant}
                           </div>
                           <div className="text-sm text-muted-foreground">
-                            Current: {item.currentStock} | Reorder Level: {item.reorderLevel}
+                            Current: {item.currentStock} | Reorder Level:{" "}
+                            {item.reorderLevel}
                           </div>
                         </div>
                         <Button size="sm">Reorder</Button>
@@ -444,13 +571,17 @@ export function InventoryTracking() {
                   {mockInventoryItems
                     .filter((item) => item.currentStock === 0)
                     .map((item) => (
-                      <div key={item.id} className="flex items-center justify-between p-3 bg-white rounded-lg">
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between p-3 bg-white rounded-lg"
+                      >
                         <div>
                           <div className="font-medium">
                             {item.productName} - {item.variant}
                           </div>
                           <div className="text-sm text-muted-foreground">
-                            SKU: {item.sku} | Last Updated: {new Date(item.lastUpdated).toLocaleDateString()}
+                            SKU: {item.sku} | Last Updated:{" "}
+                            {new Date(item.lastUpdated).toLocaleDateString()}
                           </div>
                         </div>
                         <Button size="sm" variant="destructive">
@@ -465,5 +596,5 @@ export function InventoryTracking() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }
