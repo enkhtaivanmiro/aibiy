@@ -11,35 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-const useAuthFetch = () => {
-  const mockToken = "mock_auth_token_12345";
-
-  const authFetch = useCallback(
-    async (url: string, options: RequestInit = {}) => {
-      const defaultHeaders = {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${mockToken}`,
-      };
-
-      const mergedHeaders = {
-        ...defaultHeaders,
-        ...(options.headers || {}),
-      };
-
-      const response = await fetch(url, {
-        ...options,
-        headers: mergedHeaders,
-      });
-
-      return response;
-    },
-    []
-  );
-
-  return authFetch;
-};
-// ----------------------------------------------------------------
+import { useAuthFetch } from "@/hooks/useAuthFetch";
 
 interface OrderStatusUpdateProps {
   orderId: string;

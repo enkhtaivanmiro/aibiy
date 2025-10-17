@@ -2,38 +2,47 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import axiosInstance from "@/lib/axiosInstance";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("test@example.com");
-  const [password, setPassword] = useState("test123");
+  const [password, setPassword] = useState(""); //test123
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { login } = useAuth();
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     try {
-      const res = await fetch(`${baseUrl}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const { data } = await axiosInstance.post("/auth/login", {
+        email,
+        password,
       });
 
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Login failed");
+      if (!data?.access_token) {
+        throw new Error("Login failed: access token missing");
       }
 
-      const data = await res.json();
+      // Save token in context and localStorage
       login(data.access_token);
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("authToken", data.access_token);
+      }
+
       router.push("/promotions");
     } catch (err: any) {
-      setError(err.message);
+      console.error(err);
+      const message =
+        err.response?.data?.message ||
+        err.message ||
+        "Login failed. Please try again.";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -46,6 +55,7 @@ export default function LoginPage() {
         className="bg-white p-8 rounded shadow-md w-80 space-y-4"
       >
         <h2 className="text-2xl font-bold text-center">Login</h2>
+
         {error && (
           <div className="text-red-500 text-sm text-center">{error}</div>
         )}

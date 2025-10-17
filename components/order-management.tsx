@@ -65,6 +65,7 @@ interface Orders {
 export function OrderManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [activeTab, setActiveTab] = useState("orders"); // Tracks selected tab
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
   const [showOrderDetails, setShowOrderDetails] = useState(false);
@@ -94,6 +95,33 @@ export function OrderManagement() {
     fetchOrders();
   }, []);
 
+  // Filtered orders for table and stats
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch =
+      order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.email.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === "all" || order.status === statusFilter;
+
+    const matchesTab = activeTab === "orders" || order.status === activeTab;
+
+    return matchesSearch && matchesStatus && matchesTab;
+  });
+
+  // Compute summary stats
+  const totalOrdersCount = filteredOrders.length;
+  const cancelledOrdersCount = filteredOrders.filter(
+    (o) => o.status === "cancelled"
+  ).length;
+  const paidOrdersCount = filteredOrders.filter(
+    (o) => o.status === "paid"
+  ).length;
+  const totalRevenueAmount = filteredOrders
+    .filter((o) => o.status === "paid")
+    .reduce((sum, o) => sum + o.total, 0);
+
   const getStatusBadge = (status: string) => {
     const statusConfig = {
       pending: {
@@ -121,6 +149,11 @@ export function OrderManagement() {
         icon: XCircle,
         color: "text-red-600",
       },
+      paid: {
+        variant: "default" as const,
+        icon: CheckCircle,
+        color: "text-green-600",
+      },
     };
     const config = statusConfig[status as keyof typeof statusConfig];
     const Icon = config?.icon || Clock;
@@ -140,23 +173,6 @@ export function OrderManagement() {
     setSelectedOrder(orderId);
     setShowOrderDetails(true);
   };
-
-  const totalOrders = orders.length;
-  const cancelledOrders = orders.filter((o) => o.status === "cancelled").length;
-  const paidOrders = orders.filter((o) => o.status === "paid").length;
-  const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
-
-  const filteredOrders = orders.filter((order) => {
-    const matchesSearch =
-      order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.email.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesStatus =
-      statusFilter === "all" || order.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
 
   return (
     <div className="space-y-6">
@@ -180,8 +196,10 @@ export function OrderManagement() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalOrders}</div>
-            <p className="text-xs text-muted-foreground">All time</p>
+            <div className="text-2xl font-bold">{totalOrdersCount}</div>
+            <p className="text-xs text-muted-foreground">
+              {activeTab === "orders" ? "All time" : `Filtered by ${activeTab}`}
+            </p>
           </CardContent>
         </Card>
 
@@ -194,7 +212,7 @@ export function OrderManagement() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-yellow-600">
-              {cancelledOrders}
+              {cancelledOrdersCount}
             </div>
             <p className="text-xs text-muted-foreground">Cancelled orders</p>
           </CardContent>
@@ -208,7 +226,9 @@ export function OrderManagement() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{paidOrders}</div>
+            <div className="text-2xl font-bold text-blue-600">
+              {paidOrdersCount}
+            </div>
           </CardContent>
         </Card>
 
@@ -221,22 +241,24 @@ export function OrderManagement() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ₮{totalRevenue.toLocaleString()}
+              ₮{totalRevenueAmount.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Sum of all orders created
-            </p>
+            <p className="text-xs text-muted-foreground">Sum of paid orders</p>
           </CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="orders" className="space-y-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-4"
+      >
         <TabsList>
           <TabsTrigger value="orders">All Orders</TabsTrigger>
           <TabsTrigger value="cancelled">
-            Cancelled ({cancelledOrders})
+            Cancelled ({cancelledOrdersCount})
           </TabsTrigger>
-          <TabsTrigger value="paid">Paid ({paidOrders})</TabsTrigger>
+          <TabsTrigger value="paid">Paid ({paidOrdersCount})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="orders">
@@ -422,11 +444,6 @@ export function OrderManagement() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => onEditStatus(order.id)}
-                        >
-                          <Package className="h-4 w-4 mr-2" /> Update Status
-                        </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => onViewDetails(order.id)}
                         >
