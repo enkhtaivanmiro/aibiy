@@ -6,7 +6,7 @@ import axiosInstance from "@/lib/axiosInstance";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("test@example.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState(""); //test123
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,7 +20,7 @@ export default function LoginPage() {
 
     try {
       const { data } = await axiosInstance.post("/auth/login", {
-        email,
+        email: email.toLowerCase().trim(),
         password,
       });
 
