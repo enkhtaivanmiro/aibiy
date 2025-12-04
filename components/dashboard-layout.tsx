@@ -17,10 +17,12 @@ import {
 } from "lucide-react";
 
 const navigation = [
+  { name: "Анализ", href: "/analyze", icon: Warehouse, current: false },
   { name: "Бүтээгдэхүүн", href: "/products", icon: Package, current: false },
   { name: "Захиалгууд", href: "/orders", icon: ShoppingCart, current: false },
   { name: "Promo", href: "/promotions", icon: Tag, current: false },
   { name: "Login", href: "/login", icon: LogIn, current: false },
+  
 ];
 
 interface DashboardLayoutProps {
